@@ -29,3 +29,10 @@ export function getCommandsMenu() {
         .resize()
         .persistent();
 }
+
+/**
+ * Clear menu
+ */
+export function clearMenu() {
+    return Markup.removeKeyboard();
+}

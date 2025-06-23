@@ -1,5 +1,5 @@
 import { Bot } from '../bot';
-import { Commands, STATS_CMD, getCommandsMenu, getPlatesMenu } from '../utils';
+import { Commands, STATS_CMD, getCommandsMenu, getPlatesMenu, clearMenu } from '../utils';
 
 /**
  * On Defined command reaction
@@ -8,10 +8,22 @@ import { Commands, STATS_CMD, getCommandsMenu, getPlatesMenu } from '../utils';
 export const onCommand = (bot: Bot) => bot
     // On start
     .start(async (ctx) => {
+        if (ctx.chat.type != 'private') {
+            await ctx.reply('The commands are available only for private chats!', clearMenu());
+
+            return;
+        }
+
         await ctx.reply('Welcome to the bot. Here You can manage your license plates.', getCommandsMenu());
     })
     // Handle list command
     .hears(Commands.LIST, async (ctx) => {
+        if (ctx.chat.type != 'private') {
+            await ctx.reply('The commands are available only for private chats!', clearMenu());
+
+            return;
+        }
+
         const list = [...await ctx.licensePlateManager.getUserLicensePlates(ctx.from.id)];
         const message = list.join('\n') || 'No plates added yet.';
         await ctx.reply(message);
@@ -19,12 +31,24 @@ export const onCommand = (bot: Bot) => bot
 
     // Handle add command
     .hears(Commands.ADD, async (ctx) => {
+        if (ctx.chat.type != 'private') {
+            await ctx.reply('The commands are available only for private chats!', clearMenu());
+
+            return;
+        }
+
         ctx.session.action = Commands.ADD;
         await ctx.reply('Please type the plate number:');
     })
 
     // Handle remove command
     .hears(Commands.REMOVE, async (ctx) => {
+        if (ctx.chat.type != 'private') {
+            await ctx.reply('The commands are available only for private chats!', clearMenu());
+
+            return;
+        }
+
         const plates = [...await ctx.licensePlateManager.getUserLicensePlates(ctx.from.id)];
 
         if (plates.length === 0) {
@@ -38,6 +62,12 @@ export const onCommand = (bot: Bot) => bot
 
     // Handle back command
     .hears(Commands.BACK, async (ctx) => {
+        if (ctx.chat.type != 'private') {
+            await ctx.reply('The commands are available only for private chats!', clearMenu());
+
+            return;
+        }
+
         delete ctx.session.action;
         delete ctx.session.context;
         await ctx.reply('Returning back', getCommandsMenu());
@@ -56,5 +86,5 @@ export const onCommand = (bot: Bot) => bot
         ];
 
         console.info('Stats', JSON.stringify(ctx.subscription));
-        await ctx.reply(text.join('\n'));
+        await ctx.reply(text.join('\n'), clearMenu());
     });
