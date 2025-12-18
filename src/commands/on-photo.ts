@@ -46,13 +46,21 @@ export const onPhoto = (bot: Bot) => bot
 
         switch (true) {
         case !ctx.subscription.ref.private:
-            const replays = await ctx.replays.getReplaysList(message?.chat.id, photoUrl);
+            const plates = await ctx.recognition.recognizePlates(photoUrl);
+            const replays = await ctx.replays.getReplaysList(message?.chat.id, plates);
             const combinedMentions = replays
                 .filter(({ tag }) => !!tag || ctx.subscription.ref.show_plates_without_user)
                 .map(({ plate, tag }) => (tag ? fmt`${plate} ${tag}` : fmt`${plate}`).text)
                 .join(', ');
 
-            await ctx.subscription.use(1);
+            await ctx.subscription.use({
+                user: message?.from || null,
+                photo: photoUrl,
+                plates: plates,
+                replays: replays,
+                message: combinedMentions,
+            });
+
             await ctx.reply(
                 fmt`${bold`FaFa: `}${combinedMentions}${ads}`,
                 { reply_to_message_id: ctx.message.message_id },
@@ -64,11 +72,11 @@ export const onPhoto = (bot: Bot) => bot
             const plateInfos = await ctx.licensePlateManager.getUsersIds([...candidates.keys()]);
 
             const registeredPlates = plateInfos
-                .filter((info) => info.exists)
+                .filter(({ exists }) => exists)
                 .map(({ plate }) => plate);
 
             const newPlates = plateInfos
-                .filter((info) => !info.exists)
+                .filter(({ exists }) => !exists)
                 .map(({ plate }) => plate);
 
             console.info('Adding from photo', JSON.stringify({ candidates, registeredPlates, newPlates }));
@@ -90,7 +98,16 @@ export const onPhoto = (bot: Bot) => bot
                 ? fmt`Choose the plates to add from all recognized license plates:\n${newPlatesList}\n\n`
                 : fmt`No license plates to add.`;
 
-            await ctx.subscription.use(1);
-            await ctx.reply(fmt`${registeredPlatesText.text}${newPlatesText.text}`, getPlatesMenu(newPlates));
+            const combinedMessage = fmt`${registeredPlatesText.text}${newPlatesText.text}`.text;
+
+            await ctx.subscription.use({
+                user: message?.from || null,
+                photo: photoUrl,
+                plates: Array.from(candidates.keys()),
+                replays: [],
+                message: combinedMessage,
+            });
+
+            await ctx.reply(combinedMessage, getPlatesMenu(newPlates));
         }
     });

@@ -46,7 +46,7 @@ export const servicesCtx = (): Middleware<ServicesContext> => async (ctx: Servic
 
     await register(ctx, 'recognition', () => new LicensePlateRecognitionService(recognitionApiKey));
     await register(ctx, 'licensePlateManager', () => new LicensePlateManagerService(ctx.firestore));
-    await register(ctx, 'replays', () => new ReplayService(ctx.telegram, ctx.recognition, ctx.licensePlateManager));
+    await register(ctx, 'replays', () => new ReplayService(ctx.telegram, ctx.licensePlateManager));
 
     const chatId = ctx?.chat?.id || null;
     const chatType = ctx?.chat?.type || 'private';

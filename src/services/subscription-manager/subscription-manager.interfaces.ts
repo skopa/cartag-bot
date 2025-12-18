@@ -57,6 +57,39 @@ export interface SubscriptionModel {
     ads_text: string | null | false,
 }
 
+
+export interface SubscriptionUsageModel {
+    /**
+     * User id who used (sent) a message
+     */
+    user: object | null,
+
+    /**
+     * Timestamp
+     */
+    timestamp: admin.firestore.Timestamp,
+
+    /**
+     * List of recognized plates
+     */
+    plates: string[];
+
+    /**
+     * Replays list
+     */
+    replays: object[];
+
+    /**
+     * Message text log
+     */
+    message: string;
+
+    /**
+     * Photo url
+     */
+    photo: string;
+}
+
 /**
  * Subscription object
  */
@@ -73,7 +106,7 @@ export interface Subscription {
      * Use recognitions
      * @param amount Amount to use
      */
-    use: (amount: number) => Promise<Subscription>,
+    use: (usage: Omit<SubscriptionUsageModel, 'timestamp'>) => Promise<void>,
     /**
      * Reference to subscription model
      */

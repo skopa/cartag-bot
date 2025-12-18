@@ -1,11 +1,21 @@
 import * as admin from 'firebase-admin';
-import { Subscription, SubscriptionConfig, SubscriptionModel } from './subscription-manager.interfaces';
+import {
+    Subscription,
+    SubscriptionConfig,
+    SubscriptionModel,
+    SubscriptionUsageModel,
+} from './subscription-manager.interfaces';
 import { baseSubscription } from './subscription-manager.config';
 
 /**
  * Subscriptions collection
  */
 const FIRESTORE_COLLECTION = 'subscriptions';
+
+/**
+ * Subscription recognitions collection
+ */
+const FIRESTORE_SUB_COLLECTION_RECOGNITIONS = 'recognitions';
 
 /**
  * DocumentData shortcut
@@ -31,7 +41,17 @@ export class SubscriptionManagerService {
      */
     async getSubscription(chatId: number, chatType: ChatType): Promise<Subscription> {
         const subscription = await this.getSubscriptionDocument(chatId.toString(), chatType);
-        return this.useBalance(subscription, 0);
+        const document: SubscriptionModel = subscription.data() as SubscriptionModel;
+        const total = this.getBalance(document.plan_per_month);
+        const used = document.recognitions_used + 1;
+
+        return {
+            used,
+            total,
+            use: (usage) => this.useBalance(subscription, usage),
+            advertisement: this.getAdvertisement(document.ads_text),
+            ref: document,
+        };
     }
 
     /**
@@ -79,28 +99,29 @@ export class SubscriptionManagerService {
      * Use balance transaction. At this moment model data is checked.
      * The last action to do is check if recognitions left and use one.
      * @param subscription Subscription firebase document data
-     * @param use Amount of recognitions to use
+     * @param usage
      * @private
      */
-    private async useBalance(subscription: DocumentData, use = 1): Promise<Subscription> {
-        return await this.firestore.runTransaction(async (transaction) => {
+    private async useBalance(
+        subscription: DocumentData,
+        usage: Omit<SubscriptionUsageModel, 'timestamp'>,
+    ): Promise<void> {
+        await this.firestore.runTransaction(async (transaction) => {
             const documentSnapshot = await transaction.get(subscription.ref);
             const document: SubscriptionModel = documentSnapshot.data() as SubscriptionModel;
             const total = this.getBalance(document.plan_per_month);
-            const used = document.recognitions_used + use;
+            const used = document.recognitions_used + 1;
 
-            if (use && total > used) {
-                transaction.update(documentSnapshot.ref, { recognitions_used: document.recognitions_used + use });
+            if (total > used) {
+                transaction.update(documentSnapshot.ref, { recognitions_used: document.recognitions_used + 1 });
                 console.info(`Chat (${documentSnapshot.id}) Balance used ${used}/${total}`);
             }
 
-            return {
-                used,
-                total,
-                use: (amount) => this.useBalance(subscription, amount),
-                advertisement: this.getAdvertisement(document.ads_text),
-                ref: document,
-            };
+            const recognitionRef = subscription.ref
+                .collection(FIRESTORE_SUB_COLLECTION_RECOGNITIONS)
+                .doc(Date.now().toString());
+
+            transaction.set(recognitionRef, { ...usage, timestamp: admin.firestore.Timestamp.now() });
         });
     }
 

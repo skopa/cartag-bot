@@ -38,11 +38,11 @@ export class LicensePlateManagerService {
         return await Promise.all(docLists);
     }
 
-    async addLicensePlate(userId: number, licensePlate: string) {
+    async addLicensePlate(userId: number, licensePlate: string): Promise<void> {
         await this.collection.doc(licensePlate).set({ user_id: userId });
     }
 
-    async removeLicensePlate(licensePlate: string) {
+    async removeLicensePlate(licensePlate: string): Promise<void> {
         await this.collection.doc(licensePlate).delete();
     }
 }
