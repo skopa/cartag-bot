@@ -43,7 +43,7 @@ export class SubscriptionManagerService {
         const subscription = await this.getSubscriptionDocument(chatId.toString(), chatType);
         const document: SubscriptionModel = subscription.data() as SubscriptionModel;
         const total = this.getBalance(document.plan_per_month);
-        const used = document.recognitions_used + 1;
+        const used = document.recognitions_used;
 
         return {
             used,
@@ -110,11 +110,11 @@ export class SubscriptionManagerService {
             const documentSnapshot = await transaction.get(subscription.ref);
             const document: SubscriptionModel = documentSnapshot.data() as SubscriptionModel;
             const total = this.getBalance(document.plan_per_month);
-            const used = document.recognitions_used + 1;
+            const currentUsed = document.recognitions_used;
 
-            if (total > used) {
-                transaction.update(documentSnapshot.ref, { recognitions_used: document.recognitions_used + 1 });
-                console.info(`Chat (${documentSnapshot.id}) Balance used ${used}/${total}`);
+            if (currentUsed < total) {
+                transaction.update(documentSnapshot.ref, { recognitions_used: currentUsed + 1 });
+                console.info(`Chat (${documentSnapshot.id}) Balance used ${currentUsed + 1}/${total}`);
             }
 
             const recognitionRef = subscription.ref

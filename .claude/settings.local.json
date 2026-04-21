@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls /mnt/)",
+      "Bash(mount)",
+      "Bash(find src:*)",
+      "Bash(node_modules/.bin/tsc)"
+    ]
+  }
+}

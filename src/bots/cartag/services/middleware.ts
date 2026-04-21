@@ -1,7 +1,7 @@
 import { Context, Middleware } from 'telegraf';
 import { defineString } from 'firebase-functions/params';
 
-import { FirestoreContext, SessionContext } from '../middlewares';
+import { FirestoreContext, SessionContext } from '../../../middlewares';
 
 import { LicensePlateRecognitionService } from './license-plate-recognition';
 import { LicensePlateManagerService } from './license-plate-manager';
